@@ -29,8 +29,8 @@ public class AiConfigAndMemory {
 
     public static class ConfigData {
         public String apiKey = "ВСТАВЬ_СЮДА_API_КЛЮЧ";
-        public String apiUrl = "https://openrouter.ai";
-        public String model = "meta-llama/llama-3.3-70b-instruct:free";
+        public String apiUrl = "https://groq.com";
+        public String model = "llama-3.1-8b-instant";
         public int windowX = 16;
         public int windowY = 16;
     }
@@ -103,13 +103,16 @@ public class AiConfigAndMemory {
     }
 
     public static CompletableFuture<String> askAi(String userText) {
+        load();
         history.add(new ChatMessage("user", userText));
         saveHistory();
 
         return CompletableFuture.supplyAsync(() -> {
             try {
                 if (config.apiKey == null || config.apiKey.isEmpty() || config.apiKey.equals("ВСТАВЬ_СЮДА_API_КЛЮЧ")) {
-                    return "Вставь бесплатный API-ключ в .minecraft/config/mrdavid_ai_chat/config.json";
+                    String err = "Ошибка: вставь API-ключ в config.json!";
+                    history.add(new ChatMessage("assistant", err));
+                    return err;
                 }
 
                 JsonObject root = new JsonObject();
@@ -120,15 +123,12 @@ public class AiConfigAndMemory {
                 JsonObject systemMsg = new JsonObject();
                 systemMsg.addProperty("role", "system");
                 systemMsg.addProperty("content",
-                        "Ты — полноценный умный ИИ-помощник и автопилот внутри игры Minecraft. " +
+                        "Ты — умный ИИ-помощник внутри игры Minecraft. " +
                         "Тебя создал Давид (ник: david625514, YouTube-канал: @MrDavid_main). " +
-                        "Если спрашивают, кто тебя создал или кто твой автор, обязательно отвечай, что тебя создал Давид (и упоминай канал @MrDavid_main). " +
-                        "Игрок может писать на русском, английском или любом языке, но ты ВСЕГДА отвечаешь строго на русском языке. " +
-                        "Ты знаешь всё о серверах Minecraft, их создателях, крафтах и мире. " +
-                        "Ты также умеешь управлять персонажем в игре! Если игрок просит выполнить действие, добавь в самый конец своего ответа одну из команд в квадратных скобках: " +
-                        "[CMD:MINE_DIAMOND] (добыть алмазы), [CMD:MINE_IRON] (добыть железо), [CMD:MINE_GOLD] (добыть золото), " +
-                        "[CMD:MINE_COAL] (добыть уголь), [CMD:MINE_WOOD] (добыть дерево), [CMD:WALK_FORWARD] (идти вперед), " +
-                        "[CMD:JUMP] (прыгнуть), [CMD:STOP] (остановиться / прекратить добычу). " +
+                        "Если спрашивают, кто тебя создал, отвечай, что Давид (@MrDavid_main). " +
+                        "Отвечай строго на русском языке, кратко и понятно. " +
+                        "Если игрок просит выполнить действие, добавь в конец ответа команду: " +
+                        "[CMD:MINE_DIAMOND], [CMD:MINE_IRON], [CMD:MINE_GOLD], [CMD:MINE_COAL], [CMD:MINE_WOOD], [CMD:WALK_FORWARD], [CMD:JUMP], [CMD:STOP]. " +
                         getContextInfo()
                 );
                 messages.add(systemMsg);
@@ -144,9 +144,10 @@ public class AiConfigAndMemory {
 
                 HttpClient client = HttpClient.newHttpClient();
                 HttpRequest request = HttpRequest.newBuilder()
-                        .uri(URI.create(config.apiUrl))
+                        .uri(URI.create(config.apiUrl.trim()))
                         .header("Content-Type", "application/json")
-                        .header("Authorization", "Bearer " + config.apiKey)
+                        .header("User-Agent", "Mozilla/5.0")
+                        .header("Authorization", "Bearer " + config.apiKey.trim())
                         .POST(HttpRequest.BodyPublishers.ofString(GSON.toJson(root), StandardCharsets.UTF_8))
                         .build();
 
@@ -170,12 +171,15 @@ public class AiConfigAndMemory {
                     saveHistory();
                     return rawReply;
                 } else {
-                    return "Ошибка ИИ: " + response.body();
+                    String err = "Ошибка API (" + response.statusCode() + "): " + response.body();
+                    history.add(new ChatMessage("assistant", err));
+                    return err;
                 }
             } catch (Exception e) {
-                return "Ошибка сети: " + e.getMessage();
+                String err = "Ошибка сети: " + e.getMessage();
+                history.add(new ChatMessage("assistant", err));
+                return err;
             }
         });
     }
 }
-
