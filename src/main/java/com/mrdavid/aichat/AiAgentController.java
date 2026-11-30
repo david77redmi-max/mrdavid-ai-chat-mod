@@ -68,7 +68,7 @@ public class AiAgentController {
         }
     }
 
-    public static void onTick(MinecraftClient c) {
+    public static void tick(MinecraftClient c) {
         if (c.player == null || c.world == null || task.equals("NONE")) return;
         if (ticks-- <= 0) { task = "NONE"; stop(c); return; }
 
