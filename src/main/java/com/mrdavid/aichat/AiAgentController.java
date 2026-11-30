@@ -3,7 +3,6 @@ package com.mrdavid.aichat;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
@@ -19,8 +18,9 @@ public class AiAgentController {
     public static void executeCommand(String raw) {
         MinecraftClient c = MinecraftClient.getInstance();
         if (c.player == null || c.world == null) return;
-        String[] p = raw.split(":", 2);
-        String act = p[0].toUpperCase(), arg = p.length > 1 ? p[1] : "";
+        int sep = raw.indexOf(':');
+        String act = (sep >= 0 ? raw.substring(0, sep) : raw).toUpperCase().trim();
+        String arg = sep >= 0 ? raw.substring(sep + 1).trim() : "";
 
         switch (act) {
             case "STOP" -> { task = "NONE"; ticks = 0; stop(c); }
@@ -31,14 +31,16 @@ public class AiAgentController {
             case "TURN_RIGHT" -> c.player.setYaw(c.player.getYaw() + 90f);
             case "TURN_AROUND" -> c.player.setYaw(c.player.getYaw() + 180f);
             case "LOOK" -> {
-                String[] a = arg.split(",");
-                if (a.length == 2) try {
-                    c.player.setYaw(c.player.getYaw() + Float.parseFloat(a[0].trim()));
-                    c.player.setPitch(Math.max(-90f, Math.min(90f, c.player.getPitch() + Float.parseFloat(a[1].trim()))));
+                int comma = arg.indexOf(',');
+                if (comma > 0) try {
+                    float yaw = Float.parseFloat(arg.substring(0, comma).trim());
+                    float pitch = Float.parseFloat(arg.substring(comma + 1).trim());
+                    c.player.setYaw(c.player.getYaw() + yaw);
+                    c.player.setPitch(Math.max(-90f, Math.min(90f, c.player.getPitch() + pitch)));
                 } catch (Exception ignored) {}
             }
             case "SLOT" -> {
-                try { int s = Integer.parseInt(arg.trim()) - 1; if (s >= 0 && s <= 8) c.player.getInventory().selectedSlot = s; } catch (Exception ignored) {}
+                try { int s = Integer.parseInt(arg) - 1; if (s >= 0 && s <= 8) c.player.getInventory().selectedSlot = s; } catch (Exception ignored) {}
             }
             case "DROP" -> c.player.dropSelectedItem(arg.equalsIgnoreCase("ALL"));
             case "CHAT" -> {
@@ -61,7 +63,7 @@ public class AiAgentController {
             }
             case "MINE_DOWN", "BREAK_FRONT", "WALK_FORWARD", "WALK_BACK", "WALK_LEFT", "WALK_RIGHT", "SPRINT", "SNEAK", "KILLAURA", "MINE_DIAMOND", "MINE_IRON", "MINE_GOLD", "MINE_COAL", "MINE_WOOD" -> {
                 task = act;
-                try { ticks = arg.isEmpty() ? 100 : Math.max(1, Math.min(600, Integer.parseInt(arg.trim()))); } catch (Exception e) { ticks = 100; }
+                try { ticks = arg.isEmpty() ? 100 : Math.max(1, Math.min(600, Integer.parseInt(arg))); } catch (Exception e) { ticks = 100; }
             }
         }
     }
