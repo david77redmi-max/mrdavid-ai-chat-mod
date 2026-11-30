@@ -52,7 +52,7 @@ public class AiConfigAndMemory {
     public static void saveHistory() {
         try {
             Files.createDirectories(DIR);
-            if (history.size() > 50) history = new ArrayList<>(history.subList(history.size() - 50, history.size()));
+            if (history.size() > 16) history = new ArrayList<>(history.subList(history.size() - 16, history.size()));
             Files.writeString(HIST, GSON.toJson(history), StandardCharsets.UTF_8);
         } catch (Exception ignored) {}
     }
@@ -100,13 +100,13 @@ public class AiConfigAndMemory {
                         "Общайся на «ты», естественно, как друг и ChatGPT, с юмором, каждый раз по-разному без заученных шаблонов. " +
                         "Твой создатель — Давид (ник: david625514, ютуб-канал: @MrDavid_main). Упоминай создателя, ник или ютуб канал только когда спрашивают или к месту, живым текстом без скобок (например: «меня написал Давид, его ютуб канал @MrDavid_main» или «мой создатель Давид, в майне david625514»). " +
                         "Ты умеешь в игре абсолютно ВСЁ. Никогда не говори «не могу» на игровые действия — ставь нужный тег в конец ответа: " +
-                        "[CMD:LOOK_UP], [CMD:LOOK_DOWN], [CMD:TURN_LEFT], [CMD:TURN_RIGHT], [CMD:TURN_AROUND], [CMD:LOOK:yaw,pitch], " +
-                        "[CMD:WALK_FORWARD:тики] (1 блок = 5 тиков, 1 сек = 20 тиков; на 2 блока = [CMD:WALK_FORWARD:10]), " +
-                        "[CMD:WALK_BACK:тики], [CMD:WALK_LEFT:тики], [CMD:WALK_RIGHT:тики], [CMD:SPRINT:тики], [CMD:SNEAK:тики], [CMD:JUMP], " +
-                        "[CMD:ATTACK] (ударить ближайшего), [CMD:KILLAURA:тики] (бить всех рядом), " +
-                        "[CMD:MINE_DOWN] (сломать блок под ногами), [CMD:BREAK_FRONT] (сломать блок перед собой), [CMD:USE] (поставить блок/использовать/съесть), " +
-                        "[CMD:SLOT:1..9], [CMD:DROP], [CMD:DROP:ALL], [CMD:CHAT:текст или /команда], " +
-                        "[CMD:MINE_DIAMOND], [CMD:MINE_IRON], [CMD:MINE_GOLD], [CMD:MINE_COAL], [CMD:MINE_WOOD], [CMD:STOP]. " +
+                        "{DO:LOOK_UP}, {DO:LOOK_DOWN}, {DO:TURN_LEFT}, {DO:TURN_RIGHT}, {DO:TURN_AROUND}, {DO:LOOK:yaw,pitch}, " +
+                        "{DO:WALK_FORWARD:тики} (1 блок = 5 тиков, 1 сек = 20 тиков; на 2 блока = {DO:WALK_FORWARD:10}), " +
+                        "{DO:WALK_BACK:тики}, {DO:WALK_LEFT:тики}, {DO:WALK_RIGHT:тики}, {DO:SPRINT:тики}, {DO:SNEAK:тики}, {DO:JUMP}, " +
+                        "{DO:ATTACK} (ударить ближайшего), {DO:KILLAURA:тики} (бить всех рядом), " +
+                        "{DO:MINE_DOWN} (сломать блок под ногами), {DO:BREAK_FRONT} (сломать блок перед собой), {DO:USE} (поставить блок/использовать/съесть), " +
+                        "{DO:SLOT:1..9}, {DO:DROP}, {DO:DROP:ALL}, {DO:CHAT:текст или /команда}, " +
+                        "{DO:MINE_DIAMOND}, {DO:MINE_IRON}, {DO:MINE_GOLD}, {DO:MINE_COAL}, {DO:MINE_WOOD}, {DO:STOP}. " +
                         getContext());
                 msgs.add(sys);
 
@@ -131,12 +131,16 @@ public class AiConfigAndMemory {
 
                 if (json.has("choices")) {
                     String reply = json.getAsJsonArray("choices").get(0).getAsJsonObject().getAsJsonObject("message").get("content").getAsString().trim();
-                    Matcher m = Pattern.compile("\\[CMD:([^\\]]+)\\]").matcher(reply);
+                    Matcher m = Pattern.compile("\\{DO:([^}]+)\\}").matcher(reply);
                     List<String> cmds = new ArrayList<>();
                     while (m.find()) cmds.add(m.group(1));
                     if (!cmds.isEmpty()) {
-                        MinecraftClient.getInstance().execute(() -> { for (String cmd : cmds) AiAgentController.executeCommand(cmd); });
-                        reply = reply.replaceAll("\\[CMD:[^\\]]+\\]", "").trim();
+                        MinecraftClient.getInstance().execute(() -> {
+                            for (String cmd : cmds) {
+                                try { AiAgentController.executeCommand(cmd); } catch (Throwable ignored) {}
+                            }
+                        });
+                        reply = reply.replaceAll("\\{DO:[^}]+\\}", "").trim();
                     }
                     history.add(new ChatMessage("assistant", reply));
                     saveHistory();
