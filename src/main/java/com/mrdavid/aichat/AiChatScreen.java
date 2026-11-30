@@ -243,4 +243,7 @@ public class AiChatScreen extends Screen {
     public boolean shouldPause() {
         return false;
     }
+        @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+    }
 }
