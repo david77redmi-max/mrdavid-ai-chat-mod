@@ -21,17 +21,30 @@ import java.util.*;
 public class AiAgentController {
     private static final Queue<String> queue = new LinkedList<>();
     private static String task = "NONE", taskArg = "";
-    private static int ticks = 0;
+    private static int ticks = 0, shieldTicks = 0, sneakTicks = 0, jumpTicks = 0, sprintTicks = 0;
 
     public static void executeCommand(String raw) {
-        if (raw.equalsIgnoreCase("STOP")) {
-            queue.clear(); task = "NONE"; ticks = 0;
+        String up = raw.toUpperCase().trim();
+        if (up.equals("STOP")) {
+            queue.clear(); task = "NONE"; ticks = shieldTicks = sneakTicks = jumpTicks = sprintTicks = 0;
             MinecraftClient c = MinecraftClient.getInstance();
             if (c.player != null) stop(c);
             return;
         }
+        // Параллельные действия (работают одновременно с любыми другими!)
+        if (up.startsWith("SHIELD")) { shieldTicks = parseTicks(raw, 60); return; }
+        if (up.startsWith("SNEAK")) { sneakTicks = parseTicks(raw, 60); return; }
+        if (up.startsWith("JUMP_LOOP")) { jumpTicks = parseTicks(raw, 100); return; }
+        if (up.startsWith("SPRINT")) { sprintTicks = parseTicks(raw, 100); return; }
+
         queue.add(raw);
         if (task.equals("NONE")) nextTask();
+    }
+
+    private static int parseTicks(String raw, int def) {
+        int s = raw.indexOf(':');
+        if (s < 0) return def;
+        try { return Math.max(1, Math.min(2400, Integer.parseInt(raw.substring(s + 1).trim()))); } catch (Exception e) { return def; }
     }
 
     private static void nextTask() {
@@ -47,6 +60,7 @@ public class AiAgentController {
         switch (act) {
             case "JUMP" -> { if (c.player.isOnGround()) c.player.jump(); nextTask(); }
             case "INVENTORY" -> { c.setScreen(new InventoryScreen(c.player)); nextTask(); }
+            case "CLOSE" -> { c.setScreen(null); nextTask(); }
             case "LOOK_UP" -> { c.player.setPitch(-90f); nextTask(); }
             case "LOOK_DOWN" -> { c.player.setPitch(90f); nextTask(); }
             case "TURN_LEFT" -> { c.player.setYaw(c.player.getYaw() - 90f); nextTask(); }
@@ -57,6 +71,10 @@ public class AiAgentController {
                 nextTask();
             }
             case "SLOT" -> { try { int s = Integer.parseInt(arg) - 1; if (s >= 0 && s <= 8) c.player.getInventory().selectedSlot = s; } catch (Exception ignored) {} nextTask(); }
+            case "SWAP_HAND" -> {
+                if (c.interactionManager != null) c.interactionManager.clickSlot(c.player.playerScreenHandler.syncId, 36 + c.player.getInventory().selectedSlot, 40, SlotActionType.SWAP, c.player);
+                nextTask();
+            }
             case "DROP" -> { c.player.dropSelectedItem(arg.equalsIgnoreCase("ALL")); nextTask(); }
             case "CHAT" -> {
                 if (!arg.isEmpty() && c.getNetworkHandler() != null) {
@@ -66,7 +84,7 @@ public class AiAgentController {
                 }
                 task = "WAIT"; ticks = 15;
             }
-            case "ATTACK" -> { hitNearest(c, false); nextTask(); }
+            case "ATTACK" -> { hitNearest(c); nextTask(); }
             case "USE" -> {
                 if (c.interactionManager != null) {
                     if (c.crosshairTarget instanceof BlockHitResult b) c.interactionManager.interactBlock(c.player, Hand.MAIN_HAND, b);
@@ -75,18 +93,44 @@ public class AiAgentController {
                 }
                 nextTask();
             }
+            case "CLICK" -> { task = "CLICK"; taskArg = arg.toLowerCase(); ticks = 35; }
             case "TAKE" -> { task = "TAKE"; taskArg = arg.toLowerCase(); ticks = 45; }
-            case "PLACE" -> { task = "PLACE"; try { ticks = Math.max(1, Math.min(20, Integer.parseInt(arg))) * 4; } catch (Exception e) { ticks = 4; } }
-            case "TOWER" -> { task = "TOWER"; try { ticks = Math.max(1, Math.min(15, Integer.parseInt(arg))) * 6; } catch (Exception e) { ticks = 18; } }
+            case "PLACE" -> { task = "PLACE"; try { ticks = Math.max(1, Math.min(30, Integer.parseInt(arg))) * 4; } catch (Exception e) { ticks = 4; } }
+            case "TOWER" -> { task = "TOWER"; try { ticks = Math.max(1, Math.min(20, Integer.parseInt(arg))) * 6; } catch (Exception e) { ticks = 18; } }
             default -> {
                 task = act; taskArg = arg;
-                try { ticks = (act.equals("PVP") || act.equals("FOLLOW") || act.startsWith("MINE_")) && arg.isEmpty() ? 240 : (arg.isEmpty() ? 40 : Math.max(1, Math.min(600, Integer.parseInt(arg)))); } catch (Exception e) { ticks = 100; }
+                int def = (act.equals("PVP") || act.equals("FOLLOW") || act.startsWith("MINE_")) ? 300 : 40;
+                ticks = parseTicks(raw, def);
             }
         }
     }
         public static void tick(MinecraftClient c) {
-        if (c.player == null || c.world == null || task.equals("NONE")) return;
-        if (ticks-- <= 0) { stop(c); nextTask(); return; }
+        if (c.player == null || c.world == null) return;
+
+        // Параллельные действия (работают одновременно с любыми задачами!)
+        if (shieldTicks > 0) {
+            shieldTicks--;
+            if (c.player.getOffHandStack().getItem() == Items.SHIELD || c.player.getMainHandStack().getItem() == Items.SHIELD)
+                c.options.useKey.setPressed(true);
+            if (shieldTicks == 0) c.options.useKey.setPressed(false);
+        }
+        if (sneakTicks > 0) {
+            sneakTicks--;
+            c.options.sneakKey.setPressed(sneakTicks > 0);
+        }
+        if (jumpTicks > 0) {
+            jumpTicks--;
+            if (c.player.isOnGround()) c.player.jump();
+        }
+        if (sprintTicks > 0) {
+            sprintTicks--;
+            c.options.forwardKey.setPressed(sprintTicks > 0);
+            c.player.setSprinting(sprintTicks > 0);
+            if (sprintTicks > 0 && c.player.horizontalCollision && c.player.isOnGround()) c.player.jump();
+        }
+
+        if (task.equals("NONE")) return;
+        if (ticks-- <= 0) { stopMain(c); nextTask(); return; }
 
         switch (task) {
             case "WAIT" -> {}
@@ -94,8 +138,6 @@ public class AiAgentController {
             case "WALK_BACK" -> c.options.backKey.setPressed(true);
             case "WALK_LEFT" -> c.options.leftKey.setPressed(true);
             case "WALK_RIGHT" -> c.options.rightKey.setPressed(true);
-            case "SNEAK" -> c.options.sneakKey.setPressed(true);
-            case "SPRINT" -> { c.options.forwardKey.setPressed(true); c.player.setSprinting(true); if (c.player.horizontalCollision && c.player.isOnGround()) c.player.jump(); }
             case "DIG_FORWARD" -> {
                 c.options.forwardKey.setPressed(true);
                 if (c.crosshairTarget instanceof BlockHitResult b && c.interactionManager != null && !c.world.getBlockState(b.getBlockPos()).isAir()) {
@@ -103,7 +145,6 @@ public class AiAgentController {
                     c.player.swingHand(Hand.MAIN_HAND);
                 }
             }
-            case "SHIELD" -> { if (c.player.getOffHandStack().getItem() == Items.SHIELD || c.player.getMainHandStack().getItem() == Items.SHIELD) c.options.useKey.setPressed(true); }
             case "EAT" -> c.options.useKey.setPressed(true);
             case "PLACE" -> { if (ticks % 4 == 0 && c.interactionManager != null) { if (c.crosshairTarget instanceof BlockHitResult b) c.interactionManager.interactBlock(c.player, Hand.MAIN_HAND, b); c.player.swingHand(Hand.MAIN_HAND); } }
             case "TOWER" -> {
@@ -133,6 +174,17 @@ public class AiAgentController {
                     if (c.player.horizontalCollision && c.player.isOnGround()) c.player.jump();
                 } else ticks = 0;
             }
+            case "CLICK" -> {
+                if (c.player.currentScreenHandler instanceof GenericContainerScreenHandler menu && c.interactionManager != null) {
+                    for (int i = 0; i < menu.getRows() * 9; i++) {
+                        ItemStack st = menu.getSlot(i).getStack();
+                        if (!st.isEmpty() && st.getName().getString().toLowerCase().contains(taskArg)) {
+                            c.interactionManager.clickSlot(menu.syncId, i, 0, SlotActionType.PICKUP, c.player);
+                            ticks = 0; break;
+                        }
+                    }
+                }
+            }
             case "TAKE" -> {
                 if (c.player.currentScreenHandler instanceof GenericContainerScreenHandler chest && c.interactionManager != null) {
                     int slots = chest.getRows() * 9;
@@ -157,8 +209,8 @@ public class AiAgentController {
         }
     }
 
-    private static void hitNearest(MinecraftClient c, boolean onlyPlayers) {
-        c.world.getOtherEntities(c.player, c.player.getBoundingBox().expand(4.5), e -> e instanceof LivingEntity && e.isAlive() && (!onlyPlayers || e instanceof PlayerEntity))
+    private static void hitNearest(MinecraftClient c) {
+        c.world.getOtherEntities(c.player, c.player.getBoundingBox().expand(4.5), e -> e instanceof LivingEntity && e.isAlive())
                 .stream().min(Comparator.comparingDouble(e -> e.squaredDistanceTo(c.player))).ifPresent(t -> {
                     lookAt(c, t.getEyePos());
                     if (c.interactionManager != null) { c.interactionManager.attackEntity(c.player, t); c.player.swingHand(Hand.MAIN_HAND); }
@@ -184,8 +236,12 @@ public class AiAgentController {
         c.player.setPitch((float) (-Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)))));
     }
 
-    private static void stop(MinecraftClient c) {
-        c.options.forwardKey.setPressed(false); c.options.backKey.setPressed(false); c.options.leftKey.setPressed(false);
-        c.options.rightKey.setPressed(false); c.options.sneakKey.setPressed(false); c.options.useKey.setPressed(false); c.player.setSprinting(false);
+    private static void stopMain(MinecraftClient c) {
+        if (sprintTicks == 0) c.options.forwardKey.setPressed(false);
+        c.options.backKey.setPressed(false); c.options.leftKey.setPressed(false); c.options.rightKey.setPressed(false);
+        if (shieldTicks == 0) c.options.useKey.setPressed(false);
+        if (sprintTicks == 0) c.player.setSprinting(false);
     }
+
+    private static void stop(MinecraftClient c) { stopMain(c); c.options.sneakKey.setPressed(false); }
 }
