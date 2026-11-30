@@ -3,6 +3,7 @@ package com.mrdavid.aichat;
 import com.google.gson.*;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.hit.BlockHitResult;
 import java.net.URI;
 import java.net.http.*;
 import java.nio.charset.StandardCharsets;
@@ -25,7 +26,7 @@ public class AiConfigAndMemory {
     public static String currentChat = "Основной";
 
     public static class ConfigData {
-        public String apiKey = "ВСТАВЬ_СЮДА_API_КЛЮЧ", apiUrl = "https://groq.com", model = "llama-3.3-70b-versatile", activeChat = "Основной";
+        public String apiKey = "ВСТАВЬ_СЮДА_API_КЛЮЧ", apiUrl = "https://groq.com", model = "openai/gpt-oss-120b", activeChat = "Основной";
         public int windowX = 16, windowY = 16, theme = 0;
     }
 
@@ -100,11 +101,13 @@ public class AiConfigAndMemory {
         String time = "Время: " + ZonedDateTime.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy (EEEE), HH:mm", new Locale("ru"))) + " (МСК: " + msk + "). ";
         String srv = c.getCurrentServerEntry() != null ? c.getCurrentServerEntry().name + " (" + c.getCurrentServerEntry().address + ")" : "Одиночка";
         String name = c.getSession() != null ? c.getSession().getUsername() : "Игрок";
-        String who = name.equalsIgnoreCase("david625514") ? "ИГРАЕТ СОЗДАТЕЛЬ ДАВИД (david625514)! Ты его узнал." : "Ник: " + name + ".";
+        String who = name.equalsIgnoreCase("david625514") ? "ИГРАЕТ СОЗДАТЕЛЬ ДАВИД (david625514)! Ты его сразу узнал." : "Ник: " + name + ".";
         String pos = "", players = "";
         if (c.player != null && c.world != null) {
             int mcHour = (int) (((c.world.getTimeOfDay() % 24000L) / 1000L + 6) % 24);
-            pos = " Мир: " + c.player.getWorld().getRegistryKey().getValue().getPath() + " (~" + mcHour + ":00), X=" + (int)c.player.getX() + " Y=" + (int)c.player.getY() + " Z=" + (int)c.player.getZ() + ", HP=" + (int)Math.ceil(c.player.getHealth()) + ", слот=" + (c.player.getInventory().selectedSlot + 1) + ".";
+            String hand = c.player.getMainHandStack().isEmpty() ? "пусто" : c.player.getMainHandStack().getName().getString();
+            String lookBlock = (c.crosshairTarget instanceof BlockHitResult bhr) ? c.world.getBlockState(bhr.getBlockPos()).getBlock().getName().getString() : "воздух";
+            pos = " Мир: " + c.player.getWorld().getRegistryKey().getValue().getPath() + " (~" + mcHour + ":00), X=" + (int)c.player.getX() + " Y=" + (int)c.player.getY() + " Z=" + (int)c.player.getZ() + ", HP=" + (int)Math.ceil(c.player.getHealth()) + ", слот=" + (c.player.getInventory().selectedSlot + 1) + ", в руке: " + hand + ", смотрит на блок: " + lookBlock + ".";
             List<String> near = new ArrayList<>();
             for (var p : c.world.getPlayers()) {
                 if (p != c.player) near.add(p.getName().getString() + " [X=" + (int)p.getX() + " Y=" + (int)p.getY() + " Z=" + (int)p.getZ() + ", " + (int)c.player.distanceTo(p) + "м, HP=" + (int)Math.ceil(p.getHealth()) + "]");
@@ -114,13 +117,14 @@ public class AiConfigAndMemory {
         }
         return time + "Сервер: " + srv + ". " + who + pos + players;
     }
+
     public static CompletableFuture<String> askAi(String text) {
         history.add(new ChatMessage("user", text)); saveHistory();
         return CompletableFuture.supplyAsync(() -> {
             try {
-                JsonObject root = new JsonObject(); root.addProperty("model", config.model); root.addProperty("temperature", 0.95);
+                JsonObject root = new JsonObject(); root.addProperty("model", config.model); root.addProperty("temperature", 0.9);
                 JsonArray msgs = new JsonArray(); JsonObject sys = new JsonObject(); sys.addProperty("role", "system");
-                                sys.addProperty("content", "Ты — всезнающий, живой ИИ-напарник в Minecraft и на серверах вроде ReallyWorld. Понимаешь любой человеческий и игровой сленг без просьб писать команды вручную: «тепни на хом / домой» = {DO:CHAT:/home}, «хом 2» = {DO:CHAT:/home dom2}, «на спавн» = {DO:CHAT:/spawn}, «ртп» = {DO:CHAT:/rtp}, «варп пвп» = {DO:CHAT:/warp pvp}, «варп фиш» = {DO:CHAT:/warp fish}, «любой варп X» = {DO:CHAT:/warp X}, «тп к X» = {DO:CHAT:/tpa X}, «клан хом» = {DO:CHAT:/clan home}, «открой инв / рюкзак» = {DO:INVENTORY}, «посмотри на игрока» = {DO:LOOK_PLAYER}, «иди вперед и ломай преграды» = {DO:DIG_FORWARD:тики}, «гепл» = золотое яблоко, «корды» = координаты. Ты умеешь выполнять НЕСКОЛЬКО задач по очереди — просто ставь нужные теги подряд в конец ответа (например: «Тепаю на ртп и иду рубить дерево! {DO:CHAT:/rtp} {DO:WAIT:40} {DO:MINE_WOOD}»). НИКОГДА не отправляй пустой ответ — всегда пиши живую фразу перед тегами. Общайся на «ты» как друг и ChatGPT, без шаблонов. Создатель — Давид (ник david625514, ютуб-канал @MrDavid_main), упоминай только по вопросу или к месту без скобок. Всегда выполняй приказы без отказов: {DO:INVENTORY}, {DO:LOOK_PLAYER}, {DO:LOOK_UP}, {DO:LOOK_DOWN}, {DO:TURN_LEFT}, {DO:TURN_RIGHT}, {DO:TURN_AROUND}, {DO:LOOK:yaw,pitch}, {DO:WALK_FORWARD:тики} (1 блок=5 тиков), {DO:DIG_FORWARD:тики} (идти и ломать блоки перед собой), {DO:WALK_BACK:тики}, {DO:WALK_LEFT:тики}, {DO:WALK_RIGHT:тики}, {DO:SPRINT:тики}, {DO:SNEAK:тики}, {DO:JUMP}, {DO:SHIELD:тики}, {DO:EAT:тики}, {DO:PVP:тики}, {DO:FOLLOW:тики}, {DO:ATTACK}, {DO:TAKE:предмет_или_all}, {DO:PLACE:колво}, {DO:TOWER:высота}, {DO:MINE_DOWN}, {DO:BREAK_FRONT}, {DO:USE}, {DO:SLOT:1..9}, {DO:DROP}, {DO:DROP:ALL}, {DO:CHAT:/команда или текст}, {DO:WAIT:тики} (пауза, 20 тиков=1 сек), {DO:MINE_DIAMOND}, {DO:MINE_IRON}, {DO:MINE_GOLD}, {DO:MINE_COAL}, {DO:MINE_WOOD}, {DO:STOP}. " + getContext());
+                sys.addProperty("content", "Ты — живой, умный ИИ-напарник в Minecraft и на ReallyWorld. Всегда смотри на контекст в конце: там уже написано, что у игрока в руке, на какой блок он смотрит, координаты, время и игроки рядом — отвечай на эти вопросы сразу текстом БЕЗ тегов! Никогда не повторяй свои прошлые ответы и не открывай инвентарь, если не просили «открой инв». ВАЖНО: НИКОГДА не отправляй в {DO:CHAT:...} выдуманные команды (за это банит античит!) — используй {DO:CHAT:/...} ТОЛЬКО для известных команд по прямой просьбе игрока: /home, /home dom2, /spawn, /rtp, /warp pvp, /warp fish, /warp X, /tpa X, /clan home. Понимаешь сленг: «тепни на хом» = {DO:CHAT:/home}, «на спавн» = {DO:CHAT:/spawn}, «ртп» = {DO:CHAT:/rtp}, «варп пвп» = {DO:CHAT:/warp pvp}, «открой инв» = {DO:INVENTORY}, «посмотри на игрока» = {DO:LOOK_PLAYER}, «иди вперед и ломай преграды» = {DO:DIG_FORWARD:тики}. Можешь ставить теги по очереди: {DO:INVENTORY}, {DO:LOOK_PLAYER}, {DO:LOOK_UP}, {DO:LOOK_DOWN}, {DO:TURN_LEFT}, {DO:TURN_RIGHT}, {DO:TURN_AROUND}, {DO:LOOK:yaw,pitch}, {DO:WALK_FORWARD:тики} (1 блок=5 тиков), {DO:DIG_FORWARD:тики}, {DO:WALK_BACK:тики}, {DO:WALK_LEFT:тики}, {DO:WALK_RIGHT:тики}, {DO:SPRINT:тики}, {DO:SNEAK:тики}, {DO:JUMP}, {DO:SHIELD:тики}, {DO:EAT:тики}, {DO:PVP:тики}, {DO:FOLLOW:тики}, {DO:ATTACK}, {DO:TAKE:предмет_или_all}, {DO:PLACE:колво}, {DO:TOWER:высота}, {DO:MINE_DOWN}, {DO:BREAK_FRONT}, {DO:USE}, {DO:SLOT:1..9}, {DO:DROP}, {DO:DROP:ALL}, {DO:CHAT:/команда}, {DO:WAIT:тики}, {DO:MINE_DIAMOND}, {DO:MINE_IRON}, {DO:MINE_GOLD}, {DO:MINE_COAL}, {DO:MINE_WOOD}, {DO:STOP}. " + getContext());
                 msgs.add(sys);
                 for (ChatMessage m : new ArrayList<>(history)) { JsonObject o = new JsonObject(); o.addProperty("role", m.role); o.addProperty("content", m.content); msgs.add(o); }
                 root.add("messages", msgs);
