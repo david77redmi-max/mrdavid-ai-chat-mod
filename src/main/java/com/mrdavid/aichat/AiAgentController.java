@@ -3,162 +3,117 @@ package com.mrdavid.aichat;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.command.argument.EntityAnchorArgumentType;
-import net.minecraft.registry.Registries;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
-
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Comparator;
 
 public class AiAgentController {
-    private static String currentTask = "NONE"; // NONE, MINE, WALK, JUMP
-    private static List<Block> targetBlocks = new ArrayList<>();
-    private static BlockPos currentTargetPos = null;
-    private static int actionTicks = 0;
+    private static String task = "NONE";
+    private static int ticks = 0;
 
-    public static void executeCommand(String commandTag) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null) return;
+    public static void executeCommand(String raw) {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c.player == null || c.world == null) return;
+        String[] p = raw.split(":", 2);
+        String act = p[0].toUpperCase(), arg = p.length > 1 ? p[1] : "";
 
-        stopAll();
-
-        switch (commandTag.toUpperCase()) {
-            case "MINE_DIAMOND":
-                targetBlocks = List.of(Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE);
-                currentTask = "MINE";
-                actionTicks = 1200; // 60 секунд работы
-                break;
-            case "MINE_IRON":
-                targetBlocks = List.of(Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE);
-                currentTask = "MINE";
-                actionTicks = 1200;
-                break;
-            case "MINE_GOLD":
-                targetBlocks = List.of(Blocks.GOLD_ORE, Blocks.DEEPSLATE_GOLD_ORE, Blocks.NETHER_GOLD_ORE);
-                currentTask = "MINE";
-                actionTicks = 1200;
-                break;
-            case "MINE_COAL":
-                targetBlocks = List.of(Blocks.COAL_ORE, Blocks.DEEPSLATE_COAL_ORE);
-                currentTask = "MINE";
-                actionTicks = 1200;
-                break;
-            case "MINE_WOOD":
-                targetBlocks = new ArrayList<>();
-                for (Block b : Registries.BLOCK) {
-                    String id = Registries.BLOCK.getId(b).getPath();
-                    if (id.endsWith("_log")) {
-                        targetBlocks.add(b);
-                    }
-                }
-                currentTask = "MINE";
-                actionTicks = 1200;
-                break;
-            case "WALK_FORWARD":
-                currentTask = "WALK";
-                actionTicks = 100; // 5 секунд вперед
-                break;
-            case "JUMP":
-                if (client.player.isOnGround()) {
-                    client.player.jump();
-                }
-                break;
-            case "STOP":
-            default:
-                stopAll();
-                break;
-        }
-    }
-
-    public static void stopAll() {
-        currentTask = "NONE";
-        currentTargetPos = null;
-        actionTicks = 0;
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client != null && client.options != null) {
-            KeyBinding.setKeyPressed(client.options.forwardKey.getDefaultKey(), false);
-            KeyBinding.setKeyPressed(client.options.jumpKey.getDefaultKey(), false);
-            KeyBinding.setKeyPressed(client.options.attackKey.getDefaultKey(), false);
-        }
-    }
-
-    public static void tick(MinecraftClient client) {
-        if (currentTask.equals("NONE") || client.player == null || client.world == null) {
-            return;
-        }
-
-        if (actionTicks <= 0) {
-            stopAll();
-            return;
-        }
-        actionTicks--;
-
-        ClientPlayerEntity player = client.player;
-
-        if (currentTask.equals("WALK")) {
-            KeyBinding.setKeyPressed(client.options.forwardKey.getDefaultKey(), true);
-            if (player.horizontalCollision && player.isOnGround()) {
-                player.jump();
+        switch (act) {
+            case "STOP" -> { task = "NONE"; ticks = 0; stop(c); }
+            case "JUMP" -> { if (c.player.isOnGround()) c.player.jump(); }
+            case "LOOK_UP" -> c.player.setPitch(-90f);
+            case "LOOK_DOWN" -> c.player.setPitch(90f);
+            case "TURN_LEFT" -> c.player.setYaw(c.player.getYaw() - 90f);
+            case "TURN_RIGHT" -> c.player.setYaw(c.player.getYaw() + 90f);
+            case "TURN_AROUND" -> c.player.setYaw(c.player.getYaw() + 180f);
+            case "LOOK" -> {
+                String[] a = arg.split(",");
+                if (a.length == 2) try {
+                    c.player.setYaw(c.player.getYaw() + Float.parseFloat(a[0].trim()));
+                    c.player.setPitch(Math.max(-90f, Math.min(90f, c.player.getPitch() + Float.parseFloat(a[1].trim()))));
+                } catch (Exception ignored) {}
             }
-            return;
-        }
-
-        if (currentTask.equals("MINE")) {
-            // Если старый целевой блок уже сломан или не найден — ищем новый в радиусе 24 блоков
-            if (currentTargetPos == null || !targetBlocks.contains(client.world.getBlockState(currentTargetPos).getBlock())) {
-                currentTargetPos = findNearestTargetBlock(client, 24);
-                if (currentTargetPos == null) {
-                    stopAll();
-                    return;
+            case "SLOT" -> {
+                try { int s = Integer.parseInt(arg.trim()) - 1; if (s >= 0 && s <= 8) c.player.getInventory().selectedSlot = s; } catch (Exception ignored) {}
+            }
+            case "DROP" -> c.player.dropSelectedItem(arg.equalsIgnoreCase("ALL"));
+            case "CHAT" -> {
+                if (!arg.isEmpty() && c.getNetworkHandler() != null) {
+                    if (arg.startsWith("/")) c.getNetworkHandler().sendChatCommand(arg.substring(1));
+                    else c.getNetworkHandler().sendChatMessage(arg);
                 }
             }
-
-            Vec3d targetCenter = Vec3d.ofCenter(currentTargetPos);
-            player.lookAt(EntityAnchorArgumentType.EntityAnchor.EYES, targetCenter);
-
-            double distSq = player.getEyePos().squaredDistanceTo(targetCenter);
-            if (distSq > 20.0) { // Подходим ближе, если дальше ~4.5 блоков
-                KeyBinding.setKeyPressed(client.options.forwardKey.getDefaultKey(), true);
-                KeyBinding.setKeyPressed(client.options.attackKey.getDefaultKey(), false);
-                if (player.horizontalCollision && player.isOnGround()) {
-                    player.jump();
+            case "ATTACK" -> c.world.getOtherEntities(c.player, c.player.getBoundingBox().expand(4.5), e -> e instanceof LivingEntity && e.isAlive())
+                    .stream().min(Comparator.comparingDouble(e -> e.squaredDistanceTo(c.player))).ifPresent(t -> {
+                        lookAt(c, t.getEyePos());
+                        if (c.interactionManager != null) { c.interactionManager.attackEntity(c.player, t); c.player.swingHand(Hand.MAIN_HAND); }
+                    });
+            case "USE" -> {
+                if (c.interactionManager != null) {
+                    if (c.crosshairTarget instanceof BlockHitResult b) c.interactionManager.interactBlock(c.player, Hand.MAIN_HAND, b);
+                    c.interactionManager.interactItem(c.player, Hand.MAIN_HAND);
+                    c.player.swingHand(Hand.MAIN_HAND);
                 }
-            } else {
-                // Достаем до блока — останавливаемся и ломаем
-                KeyBinding.setKeyPressed(client.options.forwardKey.getDefaultKey(), false);
-                if (client.interactionManager != null) {
-                    client.interactionManager.updateBlockBreakingProgress(currentTargetPos, Direction.UP);
-                    player.swingHand(Hand.MAIN_HAND);
-                }
+            }
+            case "MINE_DOWN", "BREAK_FRONT", "WALK_FORWARD", "WALK_BACK", "WALK_LEFT", "WALK_RIGHT", "SPRINT", "SNEAK", "KILLAURA", "MINE_DIAMOND", "MINE_IRON", "MINE_GOLD", "MINE_COAL", "MINE_WOOD" -> {
+                task = act;
+                try { ticks = arg.isEmpty() ? 100 : Math.max(1, Math.min(600, Integer.parseInt(arg.trim()))); } catch (Exception e) { ticks = 100; }
             }
         }
     }
 
-    private static BlockPos findNearestTargetBlock(MinecraftClient client, int radius) {
-        BlockPos pPos = client.player.getBlockPos();
-        BlockPos bestPos = null;
-        double bestDist = Double.MAX_VALUE;
+    public static void onTick(MinecraftClient c) {
+        if (c.player == null || c.world == null || task.equals("NONE")) return;
+        if (ticks-- <= 0) { task = "NONE"; stop(c); return; }
 
-        for (int x = -radius; x <= radius; x++) {
-            for (int y = -radius; y <= radius; y++) {
-                for (int z = -radius; z <= radius; z++) {
-                    BlockPos check = pPos.add(x, y, z);
-                    Block block = client.world.getBlockState(check).getBlock();
-                    if (targetBlocks.contains(block)) {
-                        double d = pPos.getSquaredDistance(check);
-                        if (d < bestDist) {
-                            bestDist = d;
-                            bestPos = check;
-                        }
-                    }
-                }
+        switch (task) {
+            case "WALK_FORWARD" -> c.options.forwardKey.setPressed(true);
+            case "WALK_BACK" -> c.options.backKey.setPressed(true);
+            case "WALK_LEFT" -> c.options.leftKey.setPressed(true);
+            case "WALK_RIGHT" -> c.options.rightKey.setPressed(true);
+            case "SNEAK" -> c.options.sneakKey.setPressed(true);
+            case "SPRINT" -> { c.options.forwardKey.setPressed(true); c.player.setSprinting(true); if (c.player.horizontalCollision && c.player.isOnGround()) c.player.jump(); }
+            case "MINE_DOWN" -> {
+                BlockPos d = c.player.getBlockPos().down(); c.player.setPitch(90f);
+                if (c.interactionManager != null && !c.world.getBlockState(d).isAir()) { c.interactionManager.updateBlockBreakingProgress(d, Direction.UP); c.player.swingHand(Hand.MAIN_HAND); } else task = "NONE";
             }
+            case "BREAK_FRONT" -> {
+                if (c.crosshairTarget instanceof BlockHitResult b && c.interactionManager != null && !c.world.getBlockState(b.getBlockPos()).isAir()) { c.interactionManager.updateBlockBreakingProgress(b.getBlockPos(), b.getSide()); c.player.swingHand(Hand.MAIN_HAND); } else task = "NONE";
+            }
+            case "KILLAURA" -> { if (ticks % 10 == 0) executeCommand("ATTACK"); }
+            case "MINE_DIAMOND" -> mine(c, Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE);
+            case "MINE_IRON" -> mine(c, Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE);
+            case "MINE_GOLD" -> mine(c, Blocks.GOLD_ORE, Blocks.DEEPSLATE_GOLD_ORE);
+            case "MINE_COAL" -> mine(c, Blocks.COAL_ORE, Blocks.DEEPSLATE_COAL_ORE);
+            case "MINE_WOOD" -> mine(c, Blocks.OAK_LOG, Blocks.BIRCH_LOG, Blocks.SPRUCE_LOG, Blocks.DARK_OAK_LOG);
         }
-        return bestPos;
+    }
+
+    private static void mine(MinecraftClient c, Block... targets) {
+        BlockPos p = c.player.getBlockPos(), best = null; double min = 9999;
+        for (int x = -8; x <= 8; x++) for (int y = -4; y <= 5; y++) for (int z = -8; z <= 8; z++) {
+            BlockPos pos = p.add(x, y, z); Block b = c.world.getBlockState(pos).getBlock();
+            for (Block t : targets) if (b == t && pos.getSquaredDistance(p) < min) { min = pos.getSquaredDistance(p); best = pos; }
+        }
+        if (best != null) {
+            lookAt(c, Vec3d.ofCenter(best));
+            if (min > 16) { c.options.forwardKey.setPressed(true); if (c.player.horizontalCollision && c.player.isOnGround()) c.player.jump(); }
+            else { c.options.forwardKey.setPressed(false); if (c.interactionManager != null) { c.interactionManager.updateBlockBreakingProgress(best, Direction.UP); c.player.swingHand(Hand.MAIN_HAND); } }
+        } else { task = "NONE"; stop(c); }
+    }
+
+    private static void lookAt(MinecraftClient c, Vec3d t) {
+        Vec3d e = c.player.getEyePos(); double dx = t.x - e.x, dy = t.y - e.y, dz = t.z - e.z;
+        c.player.setYaw((float) (Math.toDegrees(Math.atan2(dz, dx)) - 90));
+        c.player.setPitch((float) (-Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)))));
+    }
+
+    private static void stop(MinecraftClient c) {
+        c.options.forwardKey.setPressed(false); c.options.backKey.setPressed(false); c.options.leftKey.setPressed(false);
+        c.options.rightKey.setPressed(false); c.options.sneakKey.setPressed(false); c.player.setSprinting(false);
     }
 }
