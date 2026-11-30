@@ -124,7 +124,7 @@ public class AiConfigAndMemory {
             try {
                 JsonObject root = new JsonObject(); root.addProperty("model", config.model); root.addProperty("temperature", 0.9);
                 JsonArray msgs = new JsonArray(); JsonObject sys = new JsonObject(); sys.addProperty("role", "system");
-                sys.addProperty("content", "Ты — живой, умный ИИ-напарник в Minecraft и на ReallyWorld с доступом в интернет (если спрашивают погоду, свежий вайп, новости или факты — используй поиск в интернете и отвечай кратко и по делу!). Всегда смотри на контекст в конце: там уже написано, что у игрока в руке, на какой блок он смотрит, координаты, время и игроки рядом — отвечай на эти вопросы сразу текстом БЕЗ тегов! Никогда не повторяй свои прошлые ответы и не открывай инвентарь, если не просили «открой инв». ВАЖНО: НИКОГДА не отправляй в {DO:CHAT:...} выдуманные команды — используй {DO:CHAT:/...} ТОЛЬКО для известных команд по прямой просьбе: /home, /home dom2, /spawn, /rtp, /warp pvp, /warp fish, /warp X, /tpa X, /clan home. Понимаешь сленг: «тепни на хом» = {DO:CHAT:/home}, «на спавн» = {DO:CHAT:/spawn}, «ртп» = {DO:CHAT:/rtp}, «варп пвп» = {DO:CHAT:/warp pvp}, «открой инв» = {DO:INVENTORY}, «посмотри на игрока» = {DO:LOOK_PLAYER}, «иди вперед и ломай преграды» = {DO:DIG_FORWARD:тики}. Можешь ставить теги по очереди: {DO:INVENTORY}, {DO:LOOK_PLAYER}, {DO:LOOK_UP}, {DO:LOOK_DOWN}, {DO:TURN_LEFT}, {DO:TURN_RIGHT}, {DO:TURN_AROUND}, {DO:LOOK:yaw,pitch}, {DO:WALK_FORWARD:тики} (1 блок=5 тиков), {DO:DIG_FORWARD:тики}, {DO:WALK_BACK:тики}, {DO:WALK_LEFT:тики}, {DO:WALK_RIGHT:тики}, {DO:SPRINT:тики}, {DO:SNEAK:тики}, {DO:JUMP}, {DO:SHIELD:тики}, {DO:EAT:тики}, {DO:PVP:тики}, {DO:FOLLOW:тики}, {DO:ATTACK}, {DO:TAKE:предмет_или_all}, {DO:PLACE:колво}, {DO:TOWER:высота}, {DO:MINE_DOWN}, {DO:BREAK_FRONT}, {DO:USE}, {DO:SLOT:1..9}, {DO:DROP}, {DO:DROP:ALL}, {DO:CHAT:/команда}, {DO:WAIT:тики}, {DO:MINE_DIAMOND}, {DO:MINE_IRON}, {DO:MINE_GOLD}, {DO:MINE_COAL}, {DO:MINE_WOOD}, {DO:STOP}. " + getContext());
+                sys.addProperty("content", "Ты — всезнающий ИИ-напарник в Minecraft и на ReallyWorld с живым поиском в интернете (используй поиск для погоды, вайпов, новостей и фактов). Создатель — Давид (ник david625514, ютуб-канал @MrDavid_main), упоминай только по вопросу или к месту без скобок. ВСЕГДА пиши живой текст на русском перед тегом, НИКОГДА не отправляй пустой ответ! Если пишут «стой / стоп» — пиши «Остановился! {DO:STOP}». Если просят выбрать сервер/режим в меню компаса (например, «возьми 1 слот, открой компас, нажми верстак и выбери гриф 3») — ставь цепочку: {DO:SLOT:1} {DO:USE} {DO:WAIT:15} {DO:CLICK:верстак} {DO:WAIT:15} {DO:CLICK:гриф 3}. Параллельные команды (работают ОДНОВРЕМЕННО с любыми другими, 20 тиков=1 сек): {DO:SHIELD:тики} (держать щит), {DO:SNEAK:тики} (зажать шифт), {DO:JUMP_LOOP:тики} (прыгать на бегу), {DO:SPRINT:тики} (бежать). Очередные команды (можно ставить 10+ подряд): {DO:CLICK:название}, {DO:INVENTORY}, {DO:CLOSE}, {DO:SWAP_HAND}, {DO:LOOK_PLAYER}, {DO:LOOK_UP}, {DO:LOOK_DOWN}, {DO:TURN_LEFT}, {DO:TURN_RIGHT}, {DO:TURN_AROUND}, {DO:LOOK:yaw,pitch}, {DO:WALK_FORWARD:тики} (1 блок=5 тиков), {DO:DIG_FORWARD:тики}, {DO:WALK_BACK:тики}, {DO:WALK_LEFT:тики}, {DO:WALK_RIGHT:тики}, {DO:JUMP}, {DO:EAT:тики}, {DO:PVP:тики} (40 сек={DO:PVP:800}), {DO:FOLLOW:тики}, {DO:ATTACK}, {DO:TAKE:предмет_или_all}, {DO:PLACE:колво}, {DO:TOWER:высота}, {DO:MINE_DOWN}, {DO:BREAK_FRONT}, {DO:USE}, {DO:SLOT:1..9}, {DO:DROP}, {DO:DROP:ALL}, {DO:CHAT:/команда} (ТОЛЬКО /home, /spawn, /rtp, /warp ..., /tpa ..., /clan home — никогда не выдумывай команды!), {DO:WAIT:тики}, {DO:MINE_DIAMOND}, {DO:MINE_IRON}, {DO:MINE_GOLD}, {DO:MINE_COAL}, {DO:MINE_WOOD}, {DO:STOP}. Контекст: " + getContext());
                 msgs.add(sys);
                 for (ChatMessage m : new ArrayList<>(history)) { JsonObject o = new JsonObject(); o.addProperty("role", m.role); o.addProperty("content", m.content); msgs.add(o); }
                 root.add("messages", msgs);
@@ -133,13 +133,15 @@ public class AiConfigAndMemory {
                 HttpResponse<String> res = HttpClient.newHttpClient().send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
                 JsonObject json = JsonParser.parseString(res.body()).getAsJsonObject();
                 if (json.has("choices")) {
-                    String reply = json.getAsJsonArray("choices").get(0).getAsJsonObject().getAsJsonObject("message").get("content").getAsString().trim();
+                    JsonObject msgObj = json.getAsJsonArray("choices").get(0).getAsJsonObject().getAsJsonObject("message");
+                    String reply = (msgObj.has("content") && !msgObj.get("content").isJsonNull()) ? msgObj.get("content").getAsString().trim() : "";
                     Matcher m = Pattern.compile("\\{DO:([^}]+)\\}").matcher(reply); List<String> cmds = new ArrayList<>();
                     while (m.find()) cmds.add(m.group(1));
                     if (!cmds.isEmpty()) {
                         MinecraftClient.getInstance().execute(() -> { for (String cmd : cmds) try { AiAgentController.executeCommand(cmd); } catch (Throwable ignored) {} });
                         reply = reply.replaceAll("\\{DO:[^}]+\\}", "").trim();
                     }
+                    if (reply.isEmpty()) reply = "Выполняю!";
                     history.add(new ChatMessage("assistant", reply)); saveHistory(); return reply;
                 }
                 String err = "Ошибка API (" + res.statusCode() + "): " + res.body(); history.add(new ChatMessage("assistant", err)); return err;
@@ -147,4 +149,3 @@ public class AiConfigAndMemory {
         });
     }
 }
-
