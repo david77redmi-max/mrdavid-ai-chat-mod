@@ -114,7 +114,7 @@ public class AiChatScreen extends Screen {
         int top = winY + 34, bot = py - 6;
         c.enableScissor(winX + 8, top, winX + winWidth - 8, bot);
         List<OrderedText> lines = new ArrayList<>();
-        for (AiConfigAndMemory.ChatMessage m : AiConfigAndMemory.history) {
+                for (AiConfigAndMemory.ChatMessage m : new ArrayList<>(AiConfigAndMemory.history)) {
             String p = m.role.equals("user") ? "§bТы: §f" : "§aДавид ИИ: §f";
             lines.addAll(textRenderer.wrapLines(Text.literal(p + m.content), Math.max(60, winWidth - 20)));
             lines.add(OrderedText.EMPTY);
