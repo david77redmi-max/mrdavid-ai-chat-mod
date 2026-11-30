@@ -25,7 +25,7 @@ public class AiConfigAndMemory {
     public static String currentChat = "Основной";
 
     public static class ConfigData {
-        public String apiKey = "ВСТАВЬ_СЮДА_API_КЛЮЧ", apiUrl = "https://groq.com", model = "openai/gpt-oss-20b", activeChat = "Основной";
+        public String apiKey = "ВСТАВЬ_СЮДА_API_КЛЮЧ", apiUrl = "https://groq.com", model = "llama-3.3-70b-versatile", activeChat = "Основной";
         public int windowX = 16, windowY = 16, theme = 0;
     }
 
@@ -60,8 +60,7 @@ public class AiConfigAndMemory {
             refreshChats();
         } catch (Exception ignored) {}
     }
-
-    public static void createChat(String name) {
+        public static void createChat(String name) {
         String b = name.trim().isEmpty() ? "Чат " + (chatNames.size() + 1) : safe(name), f = b; int i = 2;
         while (chatNames.contains(f)) f = b + " " + i++;
         currentChat = f; history.clear(); saveHistory(); loadChat(f);
@@ -102,8 +101,18 @@ public class AiConfigAndMemory {
         String srv = c.getCurrentServerEntry() != null ? c.getCurrentServerEntry().name + " (" + c.getCurrentServerEntry().address + ")" : "Одиночка";
         String name = c.getSession() != null ? c.getSession().getUsername() : "Игрок";
         String who = name.equalsIgnoreCase("david625514") ? "ИГРАЕТ СОЗДАТЕЛЬ ДАВИД (david625514)! Ты его узнал." : "Ник: " + name + ".";
-        String pos = c.player != null && c.world != null ? " Мир: " + c.player.getWorld().getRegistryKey().getValue().getPath() + " (~" + (((c.world.getTimeOfDay() % 24000L) / 1000L + 6) % 24) + ":00), X=" + (int)c.player.getX() + " Y=" + (int)c.player.getY() + " Z=" + (int)c.player.getZ() + ", HP=" + (int)Math.ceil(c.player.getHealth()) + ", слот=" + (c.player.getInventory().selectedSlot + 1) + "." : "";
-        return time + "Сервер: " + srv + ". " + who + pos;
+        String pos = "", players = "";
+        if (c.player != null && c.world != null) {
+            int mcHour = (int) (((c.world.getTimeOfDay() % 24000L) / 1000L + 6) % 24);
+            pos = " Мир: " + c.player.getWorld().getRegistryKey().getValue().getPath() + " (~" + mcHour + ":00), X=" + (int)c.player.getX() + " Y=" + (int)c.player.getY() + " Z=" + (int)c.player.getZ() + ", HP=" + (int)Math.ceil(c.player.getHealth()) + ", слот=" + (c.player.getInventory().selectedSlot + 1) + ".";
+            List<String> near = new ArrayList<>();
+            for (var p : c.world.getPlayers()) {
+                if (p != c.player) near.add(p.getName().getString() + " [X=" + (int)p.getX() + " Y=" + (int)p.getY() + " Z=" + (int)p.getZ() + ", " + (int)c.player.distanceTo(p) + "м, HP=" + (int)Math.ceil(p.getHealth()) + "]");
+            }
+            int online = c.getNetworkHandler() != null ? c.getNetworkHandler().getPlayerList().size() : 1;
+            players = " Онлайн на сервере: " + online + " чел." + (near.isEmpty() ? " В зоне прогрузки никого нет." : " Игроки рядом (в прогрузке): " + String.join("; ", near) + ".");
+        }
+        return time + "Сервер: " + srv + ". " + who + pos + players;
     }
 
     public static CompletableFuture<String> askAi(String text) {
@@ -112,7 +121,7 @@ public class AiConfigAndMemory {
             try {
                 JsonObject root = new JsonObject(); root.addProperty("model", config.model); root.addProperty("temperature", 0.95);
                 JsonArray msgs = new JsonArray(); JsonObject sys = new JsonObject(); sys.addProperty("role", "system");
-                sys.addProperty("content", "Ты — свободный, живой ИИ-напарник в Minecraft, общайся на «ты» как друг и ChatGPT, каждый раз по-разному без шаблонов. Создатель — Давид (ник david625514, ютуб-канал @MrDavid_main), упоминай только по вопросу или к месту без скобок. Умеешь в игре ВСЁ — ставь тег в конец ответа: {DO:LOOK_UP}, {DO:LOOK_DOWN}, {DO:TURN_LEFT}, {DO:TURN_RIGHT}, {DO:TURN_AROUND}, {DO:LOOK:yaw,pitch}, {DO:WALK_FORWARD:тики} (1 блок=5 тиков), {DO:WALK_BACK:тики}, {DO:WALK_LEFT:тики}, {DO:WALK_RIGHT:тики}, {DO:SPRINT:тики}, {DO:SNEAK:тики}, {DO:JUMP}, {DO:SHIELD:тики} (поднять щит, 20 тиков=1 сек), {DO:EAT:тики} (поесть), {DO:PVP:тики} (умное PvP с критами и стрейфами), {DO:FOLLOW:тики} (бежать за игроком), {DO:ATTACK} (удар), {DO:TAKE:предмет_или_all} (открыть сундук и забрать вещи, например {DO:TAKE:melon} или {DO:TAKE:all}), {DO:PLACE:колво} (поставить блоки), {DO:TOWER:высота} (построить столб под собой), {DO:MINE_DOWN} (сломать блок под ногами), {DO:BREAK_FRONT} (сломать блок перед собой), {DO:USE}, {DO:SLOT:1..9}, {DO:DROP}, {DO:DROP:ALL}, {DO:CHAT:текст}, {DO:MINE_DIAMOND}, {DO:MINE_IRON}, {DO:MINE_GOLD}, {DO:MINE_COAL}, {DO:MINE_WOOD}, {DO:STOP}. " + getContext());
+                sys.addProperty("content", "Ты — свободный, живой ИИ-напарник в Minecraft, общайся на «ты» как друг и ChatGPT, каждый раз по-разному без шаблонов. Создатель — Давид (ник david625514, ютуб-канал @MrDavid_main), упоминай только по вопросу или к месту без скобок. Умеешь в игре ВСЁ — ставь тег в конец ответа: {DO:LOOK_UP}, {DO:LOOK_DOWN}, {DO:TURN_LEFT}, {DO:TURN_RIGHT}, {DO:TURN_AROUND}, {DO:LOOK:yaw,pitch}, {DO:WALK_FORWARD:тики} (1 блок=5 тиков), {DO:WALK_BACK:тики}, {DO:WALK_LEFT:тики}, {DO:WALK_RIGHT:тики}, {DO:SPRINT:тики}, {DO:SNEAK:тики}, {DO:JUMP}, {DO:SHIELD:тики}, {DO:EAT:тики}, {DO:PVP:тики}, {DO:FOLLOW:тики}, {DO:ATTACK}, {DO:TAKE:предмет_или_all}, {DO:PLACE:колво}, {DO:TOWER:высота}, {DO:MINE_DOWN}, {DO:BREAK_FRONT}, {DO:USE}, {DO:SLOT:1..9}, {DO:DROP}, {DO:DROP:ALL}, {DO:CHAT:текст}, {DO:MINE_DIAMOND}, {DO:MINE_IRON}, {DO:MINE_GOLD}, {DO:MINE_COAL}, {DO:MINE_WOOD}, {DO:STOP}. " + getContext());
                 msgs.add(sys);
                 for (ChatMessage m : new ArrayList<>(history)) { JsonObject o = new JsonObject(); o.addProperty("role", m.role); o.addProperty("content", m.content); msgs.add(o); }
                 root.add("messages", msgs);
