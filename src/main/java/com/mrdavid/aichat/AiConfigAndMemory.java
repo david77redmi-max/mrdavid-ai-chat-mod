@@ -107,7 +107,7 @@ public class AiConfigAndMemory {
             int mcHour = (int) (((c.world.getTimeOfDay() % 24000L) / 1000L + 6) % 24);
             String hand = c.player.getMainHandStack().isEmpty() ? "пусто" : c.player.getMainHandStack().getName().getString();
             String lookBlock = (c.crosshairTarget instanceof BlockHitResult bhr) ? c.world.getBlockState(bhr.getBlockPos()).getBlock().getName().getString() : "воздух";
-            pos = " Мир: " + c.player.getWorld().getRegistryKey().getValue().getPath() + " (~" + mcHour + ":00), X=" + (int)c.player.getX() + " Y=" + (int)c.player.getY() + " Z=" + (int)c.player.getZ() + ", HP=" + (int)Math.ceil(c.player.getHealth()) + ", слот=" + (c.player.getInventory().selectedSlot + 1) + ", в руке: " + hand + ", смотрит на блок: " + lookBlock + ".";
+            pos = " Мир: " + c.player.getEntityWorld().getRegistryKey().getValue().getPath() + " (~" + mcHour + ":00), X=" + (int)c.player.getX() + " Y=" + (int)c.player.getY() + " Z=" + (int)c.player.getZ() + ", HP=" + (int)Math.ceil(c.player.getHealth()) + ", слот=" + (c.player.getInventory().getSelectedSlot() + 1) + ", в руке: " + hand + ", смотрит на блок: " + lookBlock + ".";
             List<String> near = new ArrayList<>();
             for (var p : c.world.getPlayers()) {
                 if (p != c.player) near.add(p.getName().getString() + " [X=" + (int)p.getX() + " Y=" + (int)p.getY() + " Z=" + (int)p.getZ() + ", " + (int)c.player.distanceTo(p) + "м, HP=" + (int)Math.ceil(p.getHealth()) + "]");
