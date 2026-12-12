@@ -10,7 +10,7 @@ import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 import java.util.*;
 
-public class AIChatScreen extends Screen {
+public class AiChatScreen extends Screen {
     private int winX, winY, winWidth = 240, winHeight = 330;
     private boolean isDragging = false, isResizing = false, isWaiting = false, menuOpen = false;
     private int dragOffX, dragOffY, resStartX, resStartY, resStartW, resStartH, scroll = 0, ctxX = 0, ctxY = 0;
@@ -22,7 +22,7 @@ public class AIChatScreen extends Screen {
     private static final List<Integer> GLW = List.of(0x28FFFFFF, 0x33AA33FF, 0x332299FF, 0x3322CC66, 0x33FF2222, 0x44FFFFFF);
     private static final List<Integer> SW = List.of(0xFF10101C, 0xFF9933FF, 0xFF2299FF, 0xFF22CC77, 0xFFEE3333, 0xFFF2F5FA);
 
-    public AIChatScreen() {
+    public AiChatScreen() {
         super(Text.literal("MrDavid AI"));
         this.winX = AIConfigAndMemory.config.windowX;
         this.winY = AIConfigAndMemory.config.windowY;
