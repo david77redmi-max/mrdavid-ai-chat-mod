@@ -76,7 +76,7 @@ public class AiChatScreen extends Screen {
         glass(c, winX, winY, winWidth, winHeight, 12, BG.get(th), BRD.get(th));
         rRect(c, winX + 2, winY + 2, winWidth - 4, 26, 10, light ? 0x33FFFFFF : 0x1AFFFFFF);
         c.fill(winX + 8, winY + 28, winX + winWidth - 8, winY + 29, light ? 0x44000000 : 0x33FFFFFF);
-        c.drawText(textRenderer, textRenderer.trimToWidth("MrDavid AI - " + AIConfigAndMemory.currentChat, winWidth - 82), winX + 10, winY + 10, txt, false);
+        c.drawText(textRenderer, textRenderer.trimToWidth("MrDavid AI - " + AiConfigAndMemory.currentChat, winWidth - 82), winX + 10, winY + 10, txt, false);
 
         int mBtnX = winX + winWidth - 65, yBtn = winY + 6;
         glass(c, mBtnX, yBtn, 16, 16, 8, menuOpen ? 0x77FFFFFF : 0x28FFFFFF, BRD.get(th));
@@ -103,9 +103,9 @@ public class AiChatScreen extends Screen {
             y += 24;
             c.drawText(textRenderer, "Чаты (ЛКМ - открыть, ПКМ - меню):", x, y, 0xFFAAAAAA, false);
             y += 12;
-            for (String name : new ArrayList<>(AIConfigAndMemory.chatNames)) {
+            for (String name : new ArrayList<>(AiConfigAndMemory.chatNames)) {
                 if (y + 18 > winY + winHeight - 12) break;
-                boolean act = name.equals(AIConfigAndMemory.currentChat);
+                boolean act = name.equals(AiConfigAndMemory.currentChat);
                 glass(c, x, y, w, 17, 7, act ? 0x44FFFFFF : 0x1AFFFFFF, act ? BRD.get(th) : 0x44888888);
                 if (name.equals(renamingChat)) { renameField.setX(x + 4); renameField.setY(y + 2); renameField.setWidth(w - 8); }
                 else c.drawText(textRenderer, (act ? "> " : "") + name, x + 8, y + 5, txt, false);
