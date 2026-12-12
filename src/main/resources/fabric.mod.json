@@ -3,7 +3,7 @@
   "id": "mrdavid_ai_chat",
   "version": "${version}",
   "name": "MrDavid AI",
-  "description": "Полноценный ИИ-чат и автопилот в Minecraft от Давида (david625514 / @MrDavid_main).",
+  "description": "Полноценный ИИ-чат и автоответ в Minecraft от Давида (david625514 / @MrDavid_main).",
   "authors": [
     "david625514"
   ],
@@ -19,8 +19,8 @@
   },
   "mixins": [],
   "depends": {
-    "fabricloader": ">=0.16.14",
-    "minecraft": "~1.21.4",
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
     "java": ">=21",
     "fabric-api": "*"
   }
