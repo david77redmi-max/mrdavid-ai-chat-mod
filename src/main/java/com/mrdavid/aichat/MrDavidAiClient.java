@@ -12,13 +12,13 @@ public class MrDavidAiClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        AiConfigAndMemory.load();
+        AIConfigAndMemory.load();
 
         OPEN_CHAT_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "Открыть MrDavid AI Чат",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_RIGHT_SHIFT,
-                "MrDavid AI"
+            "Открыть MrDavid AI Чат",
+            InputUtil.Type.KEYSYM,
+            GLFW.GLFW_KEY_RIGHT_SHIFT,
+            KeyBinding.Category.MISC
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -26,8 +26,8 @@ public class MrDavidAiClient implements ClientModInitializer {
 
             while (OPEN_CHAT_KEY.wasPressed()) {
                 if (client.currentScreen == null) {
-                    client.setScreen(new AiChatScreen());
-                } else if (client.currentScreen instanceof AiChatScreen) {
+                    client.setScreen(new AIChatScreen());
+                } else if (client.currentScreen instanceof AIChatScreen) {
                     client.currentScreen.close();
                 }
             }
