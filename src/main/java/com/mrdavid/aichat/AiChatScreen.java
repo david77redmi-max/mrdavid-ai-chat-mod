@@ -24,8 +24,8 @@ public class AiChatScreen extends Screen {
 
     public AiChatScreen() {
         super(Text.literal("MrDavid AI"));
-        this.winX = AIConfigAndMemory.config.windowX;
-        this.winY = AIConfigAndMemory.config.windowY;
+        this.winX = AiConfigAndMemory.config.windowX;
+        this.winY = AiConfigAndMemory.config.windowY;
     }
 
     @Override
@@ -62,13 +62,13 @@ public class AiChatScreen extends Screen {
         String t = input.getText().trim();
         if (!t.isEmpty()) {
             input.setText(""); isWaiting = true; scroll = 0;
-            AIConfigAndMemory.askAi(t).thenAccept(r -> { if (client != null) client.execute(() -> { isWaiting = false; scroll = 0; }); });
+            AiConfigAndMemory.askAi(t).thenAccept(r -> { if (client != null) client.execute(() -> { isWaiting = false; scroll = 0; }); });
         }
     }
 
     @Override
     public void render(DrawContext c, int mx, int my, float d) {
-        int th = Math.max(0, Math.min(5, AIConfigAndMemory.config.theme));
+        int th = Math.max(0, Math.min(5, AiConfigAndMemory.config.theme));
         boolean light = (th == 5);
         int txt = light ? 0xFF111115 : 0xFFFFFFFF;
 
@@ -123,7 +123,7 @@ public class AiChatScreen extends Screen {
             int top = winY + 34, bot = py - 6;
             c.enableScissor(winX + 8, top, winX + winWidth - 8, bot);
             List<OrderedText> lines = new ArrayList<>();
-            for (AIConfigAndMemory.ChatMessage m : new ArrayList<>(AIConfigAndMemory.history)) {
+            for (AiConfigAndMemory.ChatMessage m : new ArrayList<>(AiConfigAndMemory.history)) {
                 String p = m.role.equals("user") ? (light ? "§1Ты: §0" : "§bТы: §f") : (light ? "§2Давид ИИ: §0" : "§aДавид ИИ: §f");
                 lines.addAll(textRenderer.wrapLines(Text.literal(p + m.content), Math.max(40, winWidth - 20)));
                 lines.add(OrderedText.EMPTY);
@@ -177,7 +177,7 @@ public class AiChatScreen extends Screen {
 
         if (menuOpen) {
             int x = winX + 10, y = winY + 47, w = winWidth - 20;
-            if (b == 0 && my >= y && my <= y + 17) for (int i = 0; i < 6; i++) if (mx >= x + i * 22 && mx <= x + i * 22 + 17) { AIConfigAndMemory.config.theme = i; AIConfigAndMemory.saveConfig(); return true; }
+            if (b == 0 && my >= y && my <= y + 17) for (int i = 0; i < 6; i++) if (mx >= x + i * 22 && mx <= x + i * 22 + 17) { AiConfigAndMemory.config.theme = i; AiConfigAndMemory.saveConfig(); return true; }
             y += 24;
             if (b == 0 && mx >= x && mx <= x + w && my >= y && my <= y + 18) { AIConfigAndMemory.createChat(""); menuOpen = false; return true; }
             y += 36;
@@ -210,7 +210,7 @@ public class AiChatScreen extends Screen {
         double mx = click.x(), my = click.y(); int b = click.button();
         if (b == 0) {
             if (isResizing) { isResizing = false; return true; }
-            if (isDragging) { isDragging = false; AIConfigAndMemory.config.windowX = winX; AIConfigAndMemory.config.windowY = winY; AIConfigAndMemory.saveConfig(); return true; }
+            if (isDragging) { isDragging = false; AiConfigAndMemory.config.windowX = winX; AiConfigAndMemory.config.windowY = winY; AiConfigAndMemory.saveConfig(); return true; }
         }
         return super.mouseReleased(click);
     }
