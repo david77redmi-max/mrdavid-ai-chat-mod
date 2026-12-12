@@ -14,7 +14,7 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.*;
 
-public class AiConfigAndMemory {
+public class AIConfigAndMemory {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path DIR = FabricLoader.getInstance().getConfigDir().resolve("mrdavid_ai_chat");
     private static final Path CHATS = DIR.resolve("chats");
