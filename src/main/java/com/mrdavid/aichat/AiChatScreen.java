@@ -159,9 +159,9 @@ public class AiChatScreen extends Screen {
         if (ctxChat != null && menuOpen) {
             if (mx >= ctxX && mx <= ctxX + 84 && my >= ctxY && my <= ctxY + 48) {
                 int idx = (int) ((my - ctxY - 3) / 14);
-                if (idx == 0) { AIConfigAndMemory.loadChat(ctxChat); menuOpen = false; }
+                if (idx == 0) { AiConfigAndMemory.loadChat(ctxChat); menuOpen = false; }
                 else if (idx == 1) { renamingChat = ctxChat; renameField.setText(ctxChat); renameField.setVisible(true); setFocused(renameField); }
-                else if (idx == 2) AIConfigAndMemory.deleteChat(ctxChat);
+                else if (idx == 2) AiConfigAndMemory.deleteChat(ctxChat);
                 ctxChat = null; return true;
             }
             ctxChat = null;
@@ -170,7 +170,7 @@ public class AiChatScreen extends Screen {
         if (b == 0) {
             if (mx >= winX + winWidth - 14 && mx <= winX + winWidth + 2 && my >= winY + winHeight - 14 && my <= winY + winHeight + 2) { isResizing = true; resStartX = (int) mx; resStartY = (int) my; resStartW = winWidth; resStartH = winHeight; return true; }
             if (mx >= winX + winWidth - 23 && mx <= winX + winWidth - 7 && my >= winY + 6 && my <= winY + 22) { close(); return true; }
-            if (mx >= winX + winWidth - 44 && mx <= winX + winWidth - 28 && my >= winY + 6 && my <= winY + 22) { AIConfigAndMemory.clearHistory(); scroll = 0; return true; }
+            if (mx >= winX + winWidth - 44 && mx <= winX + winWidth - 28 && my >= winY + 6 && my <= winY + 22) { AiConfigAndMemory.clearHistory(); scroll = 0; return true; }
             if (mx >= winX + winWidth - 65 && mx <= winX + winWidth - 49 && my >= winY + 6 && my <= winY + 22) { menuOpen = !menuOpen; renamingChat = null; renameField.setVisible(false); return true; }
             if (mx >= winX && mx <= winX + winWidth && my >= winY && my <= winY + 28) { isDragging = true; dragOffX = (int) mx - winX; dragOffY = (int) my - winY; return true; }
         }
@@ -179,11 +179,11 @@ public class AiChatScreen extends Screen {
             int x = winX + 10, y = winY + 47, w = winWidth - 20;
             if (b == 0 && my >= y && my <= y + 17) for (int i = 0; i < 6; i++) if (mx >= x + i * 22 && mx <= x + i * 22 + 17) { AiConfigAndMemory.config.theme = i; AiConfigAndMemory.saveConfig(); return true; }
             y += 24;
-            if (b == 0 && mx >= x && mx <= x + w && my >= y && my <= y + 18) { AIConfigAndMemory.createChat(""); menuOpen = false; return true; }
+            if (b == 0 && mx >= x && mx <= x + w && my >= y && my <= y + 18) { AiConfigAndMemory.createChat(""); menuOpen = false; return true; }
             y += 36;
-            for (String name : new ArrayList<>(AIConfigAndMemory.chatNames)) {
+            for (String name : new ArrayList<>(AiConfigAndMemory.chatNames)) {
                 if (mx >= x && mx <= x + w && my >= y && my <= y + 17) {
-                    if (b == 0 && !name.equals(renamingChat)) { AIConfigAndMemory.loadChat(name); menuOpen = false; return true; }
+                    if (b == 0 && !name.equals(renamingChat)) { AiConfigAndMemory.loadChat(name); menuOpen = false; return true; }
                     if (b == 1) { ctxChat = name; ctxX = (int) mx; ctxY = (int) my; return true; }
                 }
                 y += 20;
@@ -224,12 +224,11 @@ public class AiChatScreen extends Screen {
     @Override
     public boolean keyPressed(KeyInput keyInput) {
         int kc = keyInput.key(), sc = keyInput.scancode(), m = keyInput.modifiers();
-        if (renamingChat != null && (kc == GLFW.GLFW_KEY_ENTER || kc == GLFW.GLFW_KEY_KP_ENTER)) { AIConfigAndMemory.renameChat(renamingChat, renameField.getText()); renamingChat = null; renameField.setVisible(false); return true; }
+        if (renamingChat != null && (kc == GLFW.GLFW_KEY_ENTER || kc == GLFW.GLFW_KEY_KP_ENTER)) { AiConfigAndMemory.renameChat(renamingChat, renameField.getText()); renamingChat = null; renameField.setVisible(false); return true; }
         if (!menuOpen && (kc == GLFW.GLFW_KEY_ENTER || kc == GLFW.GLFW_KEY_KP_ENTER) && !isWaiting) { send(); return true; }
         if (MrDavidAiClient.OPEN_CHAT_KEY.matchesKey(keyInput) && !input.isFocused() && !renameField.isFocused()) { close(); return true; }
         return super.keyPressed(keyInput);
     }
-
     @Override
     public void renderBackground(DrawContext c, int mx, int my, float d) {}
 }
