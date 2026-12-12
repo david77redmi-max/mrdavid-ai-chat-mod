@@ -12,7 +12,7 @@ public class MrDavidAiClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        AIConfigAndMemory.load();
+        AiConfigAndMemory.load();
 
         OPEN_CHAT_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "Открыть MrDavid AI Чат",
@@ -26,8 +26,8 @@ public class MrDavidAiClient implements ClientModInitializer {
 
             while (OPEN_CHAT_KEY.wasPressed()) {
                 if (client.currentScreen == null) {
-                    client.setScreen(new AIChatScreen());
-                } else if (client.currentScreen instanceof AIChatScreen) {
+                    client.setScreen(new AiChatScreen());
+                } else if (client.currentScreen instanceof AiChatScreen) {
                     client.currentScreen.close();
                 }
             }
