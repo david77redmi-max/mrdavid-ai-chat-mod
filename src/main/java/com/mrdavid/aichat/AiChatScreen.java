@@ -140,7 +140,7 @@ public class AIChatScreen extends Screen {
         int rx = winX + winWidth - 11, ry = winY + winHeight - 11;
         int gc = (isResizing || (mx >= winX + winWidth - 14 && my >= winY + winHeight - 14)) ? 0xBB888888 : 0x55888888;
         for (int i = 0; i < 6; i++) { c.fill(rx + 6 - i, ry + i, rx + 7 - i, ry + i + 1, gc); if (i < 4) c.fill(rx + 6 - i, ry + i + 2, rx + 7 - i, ry + i + 3, gc); }
-        star(c, winX + 6, winY + 4, 0xCCFFFFFF); star(c, winX + winWidth - 72, winY + 4, 0xEEFFFFFF);
+        star(c, winX + 6, winY + 4, 2, 0xCCFFFFFF); star(c, winX + winWidth - 72, winY + 4, 3, 0xEEFFFFFF);
         super.render(c, mx, my, d);
 
         if (ctxChat != null && menuOpen) {
