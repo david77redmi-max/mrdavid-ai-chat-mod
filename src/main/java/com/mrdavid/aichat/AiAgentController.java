@@ -70,9 +70,10 @@ public class AiAgentController {
                 c.world.getPlayers().stream().filter(p -> p != c.player).min(Comparator.comparingDouble(p -> p.squaredDistanceTo(c.player))).ifPresent(p -> lookAt(c, p.getEyePos()));
                 nextTask();
             }
-            case "SLOT" -> { try { int s = Integer.parseInt(arg) - 1; if (s >= 0 && s <= 8) c.player.getInventory().selectedSlot = s; } catch (Exception ignored) {} nextTask(); }
+                            case "SLOT" -> { try { int s = Integer.parseInt(arg) - 1; if (s >= 0 && s <= 8) c.player.getInventory().setSelectedSlot(s); } catch (Exception ignored) {} nextTask(); }
             case "SWAP_HAND" -> {
-                if (c.interactionManager != null) c.interactionManager.clickSlot(c.player.playerScreenHandler.syncId, 36 + c.player.getInventory().selectedSlot, 40, SlotActionType.SWAP, c.player);
+            if (c.interactionManager != null) c.interactionManager.clickSlot(c.player.playerScreenHandler.syncId, 36 + c.player.getInventory().getSelectedSlot(), 40, SlotActionType.SWAP, c.player);
+                
                 nextTask();
             }
             case "DROP" -> { c.player.dropSelectedItem(arg.equalsIgnoreCase("ALL")); nextTask(); }
